@@ -1,0 +1,93 @@
+Mapper
+
+import java.io.IOException;
+import org.apache.hadoop.io.Text;
+import org.apache.hadoop.io.IntWritable;
+import org.apache.hadoop.io.LongWritable;
+import org.apache.hadoop.mapreduce.Mapper;
+
+public class WMapper extends Mapper<LongWritable,Text,Text,IntWritable> {
+	@Override
+	public void map(LongWritable key,Text value,Context con) throws IOException,InterruptedException{
+		String[] parts=value.toString().split(" ");
+		if(parts.length>0) {
+			con.write(new Text(parts[0]), new IntWritable(1));
+		}
+	}
+}
+
+
+
+Reducer
+
+import java.io.IOException;
+import org.apache.hadoop.io.Text;
+import org.apache.hadoop.io.IntWritable;
+import org.apache.hadoop.mapreduce.Reducer;
+import java.util.*;
+public class WReducer extends Reducer<Text,IntWritable,Text,IntWritable>{
+	HashMap<String,Integer> map=new HashMap<>();
+	@Override
+	public void reduce(Text key,Iterable<IntWritable> values,Context con) {
+		int sum=0;
+		for(IntWritable val:values) sum+=val.get();
+		map.put(key.toString(),sum);
+	}
+	@Override
+	public void cleanup(Context con) throws IOException,InterruptedException{
+		ArrayList<Map.Entry<String,Integer>> list=new ArrayList<>(map.entrySet());
+		Collections.sort(list,Comparator.comparingInt((Map.Entry<String,Integer> x)->x.getValue()).reversed());
+		int count=0;
+		for(Map.Entry<String, Integer> entry:list) {
+			con.write(new Text(entry.getKey()), new IntWritable(entry.getValue()));
+			count++;
+			if(count>5) break;
+		}
+		
+	}
+}
+
+
+driver
+
+import java.io.IOException;
+import org.apache.hadoop.io.Text;
+import org.apache.hadoop.io.IntWritable;
+import org.apache.hadoop.conf.Configuration;
+import org.apache.hadoop.mapreduce.Job;
+import org.apache.hadoop.mapreduce.lib.input.FileInputFormat;
+import org.apache.hadoop.mapreduce.lib.output.FileOutputFormat;
+import org.apache.hadoop.fs.Path;
+public class WDriver {
+	public static void main(String[] args) throws Exception{
+		Configuration c=new Configuration();
+		Job job=new Job(c,"access log processing");
+		job.setJarByClass(WDriver.class);
+		job.setMapperClass(WMapper.class);
+		job.setReducerClass(WReducer.class);
+		
+		job.setOutputKeyClass(Text.class);
+		job.setOutputValueClass(IntWritable.class);
+		
+		FileInputFormat.addInputPath(job, new Path(args[0]));
+		FileOutputFormat.setOutputPath(job, new Path(args[1]));
+		
+		System.exit(job.waitForCompletion(true)?0:1);
+	}
+}
+
+
+commands-
+
+access-log_file.txt
+
+hdfs dfs -mkdir /3020
+cd Downloads
+hdfs dfs -put access-log_file.txt /3020
+
+hadoop jar log.jar logfile.myDriver /3020/access_log_file.txt /output
+
+hdfs dfs -cat /output/*
+
+
+localhost:9870

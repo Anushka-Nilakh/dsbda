@@ -1,0 +1,129 @@
+create database dsbda;
+
+use dsbda;
+
+
+1. Create Flight Information Table
+
+CREATE TABLE flight_info (
+year INT,
+month INT,
+day INT,
+day_of_week INT,
+dep_time INT,
+crs_dep_time INT,
+arr_time INT,
+crs_arr_time INT,
+unique_carrier STRING,
+flight_num INT,
+tail_num STRING,
+actual_elapsed_time INT,
+crs_elapsed_time INT,
+air_time INT,
+arr_delay INT,
+dep_delay INT,
+origin STRING,
+dest STRING,
+distance INT
+)
+ROW FORMAT DELIMITED
+FIELDS TERMINATED BY ',';
+
+
+2. Display Tables
+SHOW TABLES;
+
+3. Describe Table Structure
+DESCRIBE flight_info;
+
+4. Alter Table (Add New Column)
+ALTER TABLE flight_info
+ADD COLUMNS (status STRING);
+
+
+5. Load Data into Flight Table
+LOAD DATA INPATH '/flightdata/flight_info.csv'
+INTO TABLE flight_info;
+
+6. Display Data
+SELECT * FROM flight_info LIMIT 10;
+
+7. Create External Airports Table
+CREATE EXTERNAL TABLE airports (
+origin STRING,
+airport_name STRING,
+city STRING
+)
+ROW FORMAT DELIMITED
+FIELDS TERMINATED BY ',';
+
+8. Insert Values into Airports Table
+INSERT INTO airports VALUES
+('PUNE','Pune Airport','Pune'),
+('DELHI','Indira Gandhi Airport','Delhi');
+
+9. Insert New Record into Flight Table
+INSERT INTO flight_info VALUES
+(2025,5,14,3,
+1000,1030,
+1200,1230,
+'AI',
+101,
+'TN123',
+120,
+130,
+110,
+10,
+5,
+'PUNE',
+'DELHI',
+1400,
+'ON_TIME');
+
+10. Join Flight and Airport Tables
+SELECT
+f.flight_num,
+f.origin,
+a.airport_name,
+a.city
+FROM flight_info f
+JOIN airports a
+ON (f.origin = a.origin)
+LIMIT 10;
+
+11. Average Departure Delay Per Day
+SELECT
+day,
+AVG(dep_delay) AS avg_departure_delay
+FROM flight_info
+GROUP BY day;
+
+12. Rename Table
+ALTER TABLE flight_info
+RENAME TO flight_details;
+
+13. Show Tables Again
+SHOW TABLES;
+
+15. Drop Airports Table
+DROP TABLE airports;
+
+
+CREATE INDEX flight_index
+ON TABLE flight_info (flight_num)
+AS 'COMPACT'
+WITH DEFERRED REBUILD;
+
+
+Then rebuild index:
+ALTER INDEX flight_index
+ON flight_info
+REBUILD;
+
+To show indexes:
+SHOW INDEX ON flight_info;
+
+To drop index:
+DROP INDEX flight_index
+ON flight_info;
+
